@@ -1,0 +1,2356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trade Journal — DBT Method</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <style>
+      :root {
+        --bg: #f9f9f8;
+        --surface: #ffffff;
+        --border: #e4e4e0;
+        --border-light: #efefec;
+        --text: #1a1a18;
+        --muted: #888780;
+        --green: #3b6d11;
+        --green-bg: #eaf3de;
+        --red: #a32d2d;
+        --red-bg: #fcebeb;
+        --blue: #185fa5;
+        --blue-bg: #e6f1fb;
+        --amber: #854f0b;
+        --amber-bg: #faeeda;
+        --purple: #534ab7;
+        --purple-bg: #eeedfe;
+        --teal: #0f6e56;
+        --teal-bg: #e1f5ee;
+        --radius: 8px;
+        --radius-lg: 12px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+        min-height: 100vh;
+      }
+
+      .app {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 2.5rem 1.5rem 5rem;
+      }
+
+      /* ── Auth screen ── */
+      .auth-wrap {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+      }
+
+      .auth-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 2.5rem 2rem;
+        width: 100%;
+        max-width: 380px;
+      }
+
+      .auth-title {
+        font-size: 18px;
+        font-weight: 500;
+        margin-bottom: 4px;
+      }
+      .auth-sub {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 1.75rem;
+      }
+
+      .auth-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 12px;
+      }
+
+      .auth-label {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .auth-input {
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        font-family: inherit;
+        width: 100%;
+        transition: border-color 0.15s;
+      }
+
+      .auth-input:focus {
+        outline: none;
+        border-color: #999;
+        background: var(--surface);
+      }
+
+      .auth-btn {
+        width: 100%;
+        padding: 11px;
+        background: var(--text);
+        color: var(--surface);
+        border: none;
+        border-radius: var(--radius);
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        margin-top: 4px;
+        transition: background 0.15s;
+      }
+
+      .auth-btn:hover {
+        background: #333;
+      }
+      .auth-btn:disabled {
+        background: var(--muted);
+        cursor: not-allowed;
+      }
+
+      .auth-toggle {
+        text-align: center;
+        margin-top: 1.25rem;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .auth-toggle a {
+        color: var(--text);
+        font-weight: 500;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      .auth-error {
+        background: var(--red-bg);
+        color: var(--red);
+        border-radius: var(--radius);
+        padding: 8px 12px;
+        font-size: 13px;
+        margin-bottom: 12px;
+        display: none;
+      }
+
+      .auth-success {
+        background: var(--green-bg);
+        color: var(--green);
+        border-radius: var(--radius);
+        padding: 8px 12px;
+        font-size: 13px;
+        margin-bottom: 12px;
+        display: none;
+      }
+
+      /* ── Main app ── */
+      .app-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 2rem;
+        padding-bottom: 1.25rem;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .app-title {
+        font-size: 18px;
+        font-weight: 500;
+        letter-spacing: -0.3px;
+      }
+      .app-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+
+      .user-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .user-email {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      nav {
+        display: flex;
+        gap: 2px;
+        margin-bottom: 2rem;
+        background: var(--border-light);
+        border-radius: var(--radius);
+        padding: 3px;
+        width: fit-content;
+      }
+
+      .nav-btn {
+        padding: 7px 16px;
+        border: none;
+        background: transparent;
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--muted);
+        cursor: pointer;
+        transition: all 0.15s;
+        font-family: inherit;
+        white-space: nowrap;
+      }
+
+      .nav-btn.active {
+        background: var(--surface);
+        color: var(--text);
+        font-weight: 500;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+
+      .section {
+        display: none;
+      }
+      .section.active {
+        display: block;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+      }
+
+      .card-title {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        margin-bottom: 1.25rem;
+      }
+
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .form-row.three {
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+      .form-row.one {
+        grid-template-columns: 1fr;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      label {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      input[type="text"],
+      input[type="number"],
+      input[type="date"],
+      select,
+      textarea {
+        padding: 9px 11px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+        width: 100%;
+        appearance: auto;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: #999;
+        background: var(--surface);
+      }
+      textarea {
+        resize: vertical;
+        min-height: 80px;
+      }
+
+      .screenshot-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+
+      .upload-zone {
+        border: 1.5px dashed var(--border);
+        border-radius: var(--radius);
+        padding: 20px 16px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.15s,
+          background 0.15s;
+        background: var(--bg);
+        position: relative;
+        min-height: 110px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .upload-zone:hover {
+        border-color: #aaa;
+        background: #f4f4f2;
+      }
+      .upload-zone.has-image {
+        border-style: solid;
+        border-color: var(--border);
+        padding: 0;
+        overflow: hidden;
+      }
+      .upload-zone input[type="file"] {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+        padding: 0;
+        border: none;
+        background: none;
+      }
+      .upload-zone img {
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+        display: block;
+        border-radius: var(--radius);
+      }
+      .upload-label {
+        font-size: 12px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .upload-icon {
+        width: 28px;
+        height: 28px;
+        border: 1.5px solid var(--border);
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 16px;
+        pointer-events: none;
+      }
+      .upload-tag {
+        font-size: 10px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+
+      .img-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border-radius: var(--radius);
+        transition: background 0.2s;
+      }
+      .upload-zone.has-image:hover .img-overlay {
+        background: rgba(0, 0, 0, 0.35);
+      }
+      .img-overlay-btn {
+        display: none;
+        padding: 6px 12px;
+        background: rgba(255, 255, 255, 0.92);
+        border: none;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        color: var(--text);
+      }
+      .upload-zone.has-image:hover .img-overlay-btn {
+        display: block;
+      }
+
+      .checklist-box {
+        background: var(--bg);
+        border: 1px solid var(--border-light);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        margin: 4px 0 14px;
+      }
+      .cl-title {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 12px;
+      }
+
+      .check-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin-bottom: 8px;
+        font-size: 13px;
+        color: var(--text);
+        cursor: pointer;
+        user-select: none;
+      }
+      .check-item input[type="checkbox"] {
+        width: 14px;
+        height: 14px;
+        margin-top: 2px;
+        flex-shrink: 0;
+        cursor: pointer;
+        accent-color: #1a1a18;
+      }
+
+      .outcome-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 14px;
+        margin-top: 4px;
+      }
+      .outcome-btn {
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        font-size: 13px;
+        cursor: pointer;
+        background: var(--surface);
+        color: var(--muted);
+        text-align: center;
+        transition: all 0.15s;
+        font-family: inherit;
+      }
+      .outcome-btn:hover {
+        border-color: #bbb;
+        color: var(--text);
+      }
+      .outcome-btn.win {
+        background: var(--green-bg);
+        border-color: #97c459;
+        color: var(--green);
+        font-weight: 500;
+      }
+      .outcome-btn.loss {
+        background: var(--red-bg);
+        border-color: #f09595;
+        color: var(--red);
+        font-weight: 500;
+      }
+      .outcome-btn.be {
+        background: var(--blue-bg);
+        border-color: #85b7eb;
+        color: var(--blue);
+        font-weight: 500;
+      }
+
+      .btn {
+        padding: 9px 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        background: var(--surface);
+        color: var(--text);
+        font-family: inherit;
+        transition: all 0.15s;
+      }
+      .btn:hover {
+        background: var(--bg);
+        border-color: #aaa;
+      }
+      .btn:active {
+        transform: scale(0.98);
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .btn-dark {
+        background: var(--text);
+        color: var(--surface);
+        border-color: var(--text);
+      }
+      .btn-dark:hover {
+        background: #333;
+        border-color: #333;
+        color: #fff;
+      }
+      .btn-sm {
+        padding: 6px 13px;
+        font-size: 12px;
+      }
+      .btn-danger {
+        color: var(--red);
+        border-color: #f09595;
+      }
+      .btn-danger:hover {
+        background: var(--red-bg);
+      }
+      .btn-ghost {
+        border: none;
+        background: none;
+        padding: 4px 8px;
+        font-size: 12px;
+        color: var(--muted);
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .btn-ghost:hover {
+        color: var(--text);
+      }
+
+      .save-msg {
+        font-size: 12px;
+        color: var(--green);
+        margin-left: 10px;
+        display: none;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 1.25rem;
+      }
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px 12px;
+        text-align: center;
+      }
+      .stat-lbl {
+        font-size: 11px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .stat-val {
+        font-size: 28px;
+        font-weight: 500;
+        margin-top: 4px;
+        letter-spacing: -1.5px;
+      }
+
+      .bar-wrap {
+        margin-bottom: 16px;
+      }
+      .bar-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .bar-name {
+        color: var(--text);
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .bar-bg {
+        height: 6px;
+        background: var(--border-light);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.5s ease;
+      }
+
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .trade-row {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      .trade-row-header {
+        display: grid;
+        grid-template-columns: 88px 56px 68px 1fr 56px 82px 54px 54px 32px;
+        align-items: center;
+        gap: 8px;
+        padding: 11px 14px;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .trade-row-header:hover {
+        background: var(--bg);
+      }
+      .trade-col {
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .trade-col-label {
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .trade-detail {
+        display: none;
+        border-top: 1px solid var(--border-light);
+        padding: 16px 14px;
+      }
+      .trade-detail.open {
+        display: block;
+      }
+      .trade-screenshots {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .screenshot-thumb {
+        border-radius: var(--radius);
+        overflow: hidden;
+        border: 1px solid var(--border-light);
+      }
+      .screenshot-thumb-label {
+        font-size: 10px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--muted);
+        padding: 6px 10px 4px;
+        background: var(--bg);
+        border-bottom: 1px solid var(--border-light);
+      }
+      .screenshot-thumb img {
+        width: 100%;
+        display: block;
+        cursor: zoom-in;
+      }
+      .screenshot-thumb .no-shot {
+        height: 80px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        color: var(--muted);
+        background: var(--bg);
+      }
+      .trade-detail-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .detail-item {
+        font-size: 12px;
+      }
+      .detail-lbl {
+        color: var(--muted);
+        margin-bottom: 2px;
+        font-size: 11px;
+      }
+      .detail-val {
+        font-weight: 500;
+      }
+      .trade-notes-block {
+        background: var(--bg);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        font-size: 13px;
+        color: var(--text);
+        line-height: 1.6;
+        margin-top: 10px;
+        white-space: pre-wrap;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .badge-win {
+        background: var(--green-bg);
+        color: var(--green);
+      }
+      .badge-loss {
+        background: var(--red-bg);
+        color: var(--red);
+      }
+      .badge-be {
+        background: var(--blue-bg);
+        color: var(--blue);
+      }
+      .pnl-pos {
+        color: var(--green);
+        font-weight: 500;
+      }
+      .pnl-neg {
+        color: var(--red);
+        font-weight: 500;
+      }
+
+      .empty {
+        text-align: center;
+        padding: 3.5rem 1rem;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .loading {
+        text-align: center;
+        padding: 2rem;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .history-header {
+        display: grid;
+        grid-template-columns: 88px 56px 68px 1fr 56px 82px 54px 54px 32px;
+        gap: 8px;
+        padding: 0 14px 10px;
+      }
+
+      .lightbox {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+      }
+      .lightbox.open {
+        display: flex;
+      }
+      .lightbox img {
+        max-width: 92vw;
+        max-height: 88vh;
+        border-radius: var(--radius);
+        object-fit: contain;
+      }
+      .lightbox-close {
+        position: fixed;
+        top: 20px;
+        right: 24px;
+        color: #fff;
+        font-size: 28px;
+        cursor: pointer;
+        line-height: 1;
+        background: none;
+        border: none;
+        opacity: 0.8;
+      }
+      .lightbox-close:hover {
+        opacity: 1;
+      }
+
+      /* Playbook */
+      .playbook-intro {
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 1.75rem;
+        line-height: 1.6;
+      }
+      .pb-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .pb-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      .pb-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--border-light);
+      }
+      .pb-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .pb-name {
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.3;
+      }
+      .pb-tag {
+        margin-left: auto;
+        font-size: 10px;
+        font-weight: 500;
+        padding: 3px 8px;
+        border-radius: 4px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .pb-body {
+        padding: 14px 16px;
+      }
+      .pb-section-label {
+        font-size: 10px;
+        font-weight: 500;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+        margin-top: 12px;
+      }
+      .pb-section-label:first-child {
+        margin-top: 0;
+      }
+      .pb-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 7px;
+        font-size: 12.5px;
+        color: var(--text);
+        line-height: 1.4;
+      }
+      .pb-check-icon {
+        width: 13px;
+        height: 13px;
+        border: 1.5px solid var(--border);
+        border-radius: 3px;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .pb-rule {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 6px;
+        font-size: 12.5px;
+        color: var(--text);
+        line-height: 1.4;
+      }
+      .pb-bullet {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--muted);
+        flex-shrink: 0;
+        margin-top: 6px;
+      }
+      .pb-divider {
+        height: 1px;
+        background: var(--border-light);
+        margin: 12px 0;
+      }
+      .pb-risk-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .pb-risk-item {
+        flex: 1;
+        background: var(--bg);
+        border-radius: var(--radius);
+        padding: 8px 10px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .pb-risk-val {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text);
+        margin-top: 3px;
+      }
+      .pb-full {
+        grid-column: 1 / -1;
+      }
+      .pb-print-note {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 1rem;
+        text-align: center;
+      }
+      .chevron {
+        font-size: 11px;
+        color: var(--muted);
+        transition: transform 0.2s;
+        user-select: none;
+      }
+      .chevron.open {
+        transform: rotate(90deg);
+      }
+
+      @media print {
+        nav,
+        .section-header .btn,
+        .app-header .user-bar {
+          display: none !important;
+        }
+        .section {
+          display: none !important;
+        }
+        #section-playbook {
+          display: block !important;
+        }
+        body {
+          background: white;
+        }
+        .pb-card {
+          break-inside: avoid;
+        }
+        .app {
+          padding: 1rem;
+        }
+      }
+
+      @media (max-width: 660px) {
+        .pb-grid {
+          grid-template-columns: 1fr;
+        }
+        .stats-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .screenshot-grid,
+        .trade-screenshots {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          flex-wrap: wrap;
+        }
+        .history-header,
+        .trade-row-header {
+          grid-template-columns: 80px 50px 1fr 70px 40px;
+        }
+        .hide-sm {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ── AUTH SCREEN ── -->
+    <div class="auth-wrap" id="auth-screen">
+      <div class="auth-card">
+        <div class="auth-title">Trade Journal</div>
+        <div class="auth-sub" id="auth-sub">Sign in to access your trades</div>
+        <div class="auth-error" id="auth-error"></div>
+        <div class="auth-success" id="auth-success"></div>
+        <div class="auth-field">
+          <div class="auth-label">Email</div>
+          <input
+            type="email"
+            class="auth-input"
+            id="auth-email"
+            placeholder="you@example.com"
+            onkeydown="if (event.key === 'Enter') handleAuth();"
+          />
+        </div>
+        <div class="auth-field">
+          <div class="auth-label">Password</div>
+          <input
+            type="password"
+            class="auth-input"
+            id="auth-password"
+            placeholder="••••••••"
+            onkeydown="if (event.key === 'Enter') handleAuth();"
+          />
+        </div>
+        <button class="auth-btn" id="auth-btn" onclick="handleAuth()">
+          Sign in
+        </button>
+        <div class="auth-toggle">
+          <span id="auth-toggle-text">Don't have an account?</span>
+          <a onclick="toggleAuthMode()">
+            <span id="auth-toggle-link">Sign up</span></a
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MAIN APP ── -->
+    <div style="display: none" id="main-app">
+      <div class="app">
+        <div class="app-header">
+          <div>
+            <div class="app-title">Trade Journal</div>
+            <div class="app-sub">DBT Method &middot; Asian Session</div>
+          </div>
+          <div class="user-bar">
+            <span class="user-email" id="user-email-display"></span>
+            <button class="btn-ghost" onclick="signOut()">Sign out</button>
+            <button class="btn btn-sm" onclick="exportCSV()">Export CSV</button>
+          </div>
+        </div>
+
+        <nav>
+          <button class="nav-btn active" onclick="switchTab('log')">
+            Log trade
+          </button>
+          <button class="nav-btn" onclick="switchTab('history')">
+            History
+          </button>
+          <button class="nav-btn" onclick="switchTab('stats')">Stats</button>
+          <button class="nav-btn" onclick="switchTab('playbook')">
+            Playbook
+          </button>
+        </nav>
+
+        <!-- LOG -->
+        <div class="section active" id="section-log">
+          <div class="card">
+            <div class="card-title">Trade details</div>
+            <div class="form-row">
+              <div class="field">
+                <label>Date</label><input type="date" id="f-date" />
+              </div>
+              <div class="field">
+                <label>Instrument</label
+                ><input
+                  type="text"
+                  id="f-instrument"
+                  placeholder="ES, NQ, MNQ…"
+                />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Setup</label>
+                <select id="f-setup" onchange="updateChecklist()">
+                  <option value="">Select setup…</option>
+                  <option>D-Shape / 80% VA Reversion</option>
+                  <option>Sweep / VWAP Trap Reclaim</option>
+                  <option>Rollover / EMA Waterfall</option>
+                  <option>Incomplete Auction Magnet</option>
+                  <option>Breaking &amp; Protecting Balance</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Direction</label>
+                <select id="f-direction">
+                  <option>Long</option>
+                  <option>Short</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row three">
+              <div class="field">
+                <label>Entry</label
+                ><input
+                  type="number"
+                  id="f-entry"
+                  placeholder="0.00"
+                  step="0.25"
+                />
+              </div>
+              <div class="field">
+                <label>Stop</label
+                ><input
+                  type="number"
+                  id="f-stop"
+                  placeholder="0.00"
+                  step="0.25"
+                />
+              </div>
+              <div class="field">
+                <label>Target</label
+                ><input
+                  type="number"
+                  id="f-target"
+                  placeholder="0.00"
+                  step="0.25"
+                />
+              </div>
+            </div>
+            <div id="checklist-box" class="checklist-box" style="display: none">
+              <div class="cl-title" id="cl-title">Pre-trade checklist</div>
+              <div id="cl-items"></div>
+            </div>
+            <div class="field" style="margin-bottom: 14px">
+              <label>Outcome</label>
+              <div class="outcome-row">
+                <button
+                  class="outcome-btn"
+                  id="ob-win"
+                  onclick="selectOutcome('Win')"
+                >
+                  Win
+                </button>
+                <button
+                  class="outcome-btn"
+                  id="ob-loss"
+                  onclick="selectOutcome('Loss')"
+                >
+                  Loss
+                </button>
+                <button
+                  class="outcome-btn"
+                  id="ob-be"
+                  onclick="selectOutcome('Break Even')"
+                >
+                  Break even
+                </button>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>P&amp;L (ticks or $)</label
+                ><input
+                  type="number"
+                  id="f-pnl"
+                  placeholder="e.g. +200 or -100"
+                />
+              </div>
+              <div class="field">
+                <label>Session</label>
+                <select id="f-session">
+                  <option>Asian</option>
+                  <option>London</option>
+                  <option>New York</option>
+                  <option>Overnight</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-title" style="margin-top: 8px">
+              Chart screenshots
+            </div>
+            <div class="screenshot-grid">
+              <div class="field">
+                <label>Before entry</label>
+                <div
+                  class="upload-zone"
+                  id="zone-before"
+                  onclick="triggerUpload('file-before')"
+                >
+                  <input
+                    type="file"
+                    id="file-before"
+                    accept="image/*"
+                    onchange="handleImage(event, 'before')"
+                    onclick="event.stopPropagation()"
+                  />
+                  <div class="upload-icon">+</div>
+                  <div class="upload-tag">Before</div>
+                  <div class="upload-label">Click to upload</div>
+                </div>
+              </div>
+              <div class="field">
+                <label>After exit</label>
+                <div
+                  class="upload-zone"
+                  id="zone-after"
+                  onclick="triggerUpload('file-after')"
+                >
+                  <input
+                    type="file"
+                    id="file-after"
+                    accept="image/*"
+                    onchange="handleImage(event, 'after')"
+                    onclick="event.stopPropagation()"
+                  />
+                  <div class="upload-icon">+</div>
+                  <div class="upload-tag">After</div>
+                  <div class="upload-label">Click to upload</div>
+                </div>
+              </div>
+            </div>
+            <div class="form-row one">
+              <div class="field">
+                <label>Notes</label
+                ><textarea
+                  id="f-notes"
+                  placeholder="Did you follow the rules? What did price do? Any emotions?"
+                ></textarea>
+              </div>
+            </div>
+            <div
+              style="
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-top: 6px;
+              "
+            >
+              <button class="btn btn-dark" id="save-btn" onclick="saveTrade()">
+                Save trade
+              </button>
+              <span class="save-msg" id="save-msg">Saved</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="section" id="section-history">
+          <div class="section-header">
+            <span class="section-label">All trades</span>
+            <button class="btn btn-sm btn-danger" onclick="clearAll()">
+              Clear all
+            </button>
+          </div>
+          <div class="history-header">
+            <span class="trade-col-label">Date</span>
+            <span class="trade-col-label">Inst.</span>
+            <span class="trade-col-label hide-sm">Session</span>
+            <span class="trade-col-label">Setup</span>
+            <span class="trade-col-label">Dir.</span>
+            <span class="trade-col-label">Outcome</span>
+            <span class="trade-col-label">P&amp;L</span>
+            <span class="trade-col-label">Rules</span>
+            <span></span>
+          </div>
+          <div class="history-list" id="history-content"></div>
+        </div>
+
+        <!-- STATS -->
+        <div class="section" id="section-stats">
+          <div class="section-header">
+            <span class="section-label">Performance</span>
+          </div>
+          <div id="stats-content"></div>
+        </div>
+
+        <!-- PLAYBOOK -->
+        <div class="section" id="section-playbook">
+          <div class="section-header">
+            <span class="section-label">Strategy reference</span>
+            <button class="btn btn-sm" onclick="window.print()">
+              Print / Save PDF
+            </button>
+          </div>
+          <p class="playbook-intro">
+            Pre-trade reference for all five setups. Only take trades at market
+            extremes — never in the middle of a range (Do Not Care Zone).
+          </p>
+          <div class="pb-grid">
+            <div class="pb-card">
+              <div class="pb-header">
+                <div class="pb-dot" style="background: #1d9e75"></div>
+                <div class="pb-name">D-Shape / 80% VA Reversion</div>
+                <div
+                  class="pb-tag"
+                  style="background: var(--teal-bg); color: var(--teal)"
+                >
+                  Mean reversion
+                </div>
+              </div>
+              <div class="pb-body">
+                <div class="pb-section-label">When to use</div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Balanced D profile — price accepted inside value all
+                    session</span
+                  >
+                </div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >80% rule: price re-enters prior VA after opening outside
+                    it</span
+                  >
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Entry checklist</div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>Profile confirmed as balanced D-shape</span>
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>VAH and VAL clearly marked</span>
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>Long-wick rejection candle at VA extreme</span>
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>8 and 24 EMAs flat or overlapping</span>
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>80% rule: two 30-min candle closes back inside VA</span>
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Risk</div>
+                <div class="pb-risk-row">
+                  <div class="pb-risk-item">
+                    Stop
+                    <div class="pb-risk-val">2–3 ticks outside VA</div>
+                  </div>
+                  <div class="pb-risk-item">
+                    Target
+                    <div class="pb-risk-val">POC → opposing VA</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pb-card">
+              <div class="pb-header">
+                <div class="pb-dot" style="background: #e24b4a"></div>
+                <div class="pb-name">Sweep / VWAP Trap Reclaim</div>
+                <div
+                  class="pb-tag"
+                  style="background: var(--red-bg); color: var(--red)"
+                >
+                  Reversal
+                </div>
+              </div>
+              <div class="pb-body">
+                <div class="pb-section-label">When to use</div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Price breaks a key level but fails to hold — momentum
+                    shift</span
+                  >
+                </div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >VWAP trap: breach of VWAP while remaining on wrong side of
+                    24 EMA</span
+                  >
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Entry checklist</div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >Major level identified on 30-min (HOD/LOD, VAH/VAL, POC,
+                    VWAP)</span
+                  >
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >Candle wicked through level, closed back on original
+                    side</span
+                  >
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>1-min or 5-min structure shift confirmed</span>
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>Reclaim candle closed firmly on the right side</span>
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Risk</div>
+                <div class="pb-risk-row">
+                  <div class="pb-risk-item">
+                    Stop
+                    <div class="pb-risk-val">Above/below sweep wick</div>
+                  </div>
+                  <div class="pb-risk-item">
+                    Target
+                    <div class="pb-risk-val">POC or opposing VA</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pb-card">
+              <div class="pb-header">
+                <div class="pb-dot" style="background: #7f77dd"></div>
+                <div class="pb-name">Rollover / EMA Waterfall</div>
+                <div
+                  class="pb-tag"
+                  style="background: var(--purple-bg); color: var(--purple)"
+                >
+                  Trend
+                </div>
+              </div>
+              <div class="pb-body">
+                <div class="pb-section-label">When to use</div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Trend has curved — breakout traders failing, momentum
+                    exhausted</span
+                  >
+                </div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Waterfall: 8 &amp; 24 EMAs stacked + sloping same direction
+                    on 1m/5m/15m</span
+                  >
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Entry checklist</div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >8 and 24 EMAs stacked, sloping same direction on all 3
+                    timeframes</span
+                  >
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >Weak high or low identified — breakout attempt
+                    failing</span
+                  >
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>Lower high or higher low forming</span>
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>DBT Momo or OTS Pivot firing at the curve</span>
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span>Trade direction matches waterfall direction only</span>
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Risk</div>
+                <div class="pb-risk-row">
+                  <div class="pb-risk-item">
+                    Stop
+                    <div class="pb-risk-val">Below/above last pivot</div>
+                  </div>
+                  <div class="pb-risk-item">
+                    Target
+                    <div class="pb-risk-val">VWAP or Point of Origin</div>
+                  </div>
+                </div>
+                <div
+                  style="margin-top: 8px; font-size: 12px; color: var(--muted)"
+                >
+                  Exit if 8 EMA crosses back over 24 EMA on entry timeframe.
+                </div>
+              </div>
+            </div>
+            <div class="pb-card">
+              <div class="pb-header">
+                <div class="pb-dot" style="background: #ba7517"></div>
+                <div class="pb-name">Incomplete Auction Magnet</div>
+                <div
+                  class="pb-tag"
+                  style="background: var(--amber-bg); color: var(--amber)"
+                >
+                  Magnet
+                </div>
+              </div>
+              <div class="pb-body">
+                <div class="pb-section-label">When to use</div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Poor highs/lows are unfinished business — market drawn back
+                    to complete them</span
+                  >
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Entry checklist</div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >Poor high or poor low located from a prior session</span
+                  >
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >Current price trending toward the incomplete auction
+                    level</span
+                  >
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >Structural breakout in direction of the magnet
+                    confirmed</span
+                  >
+                </div>
+                <div class="pb-check">
+                  <div class="pb-check-icon"></div>
+                  <span
+                    >No major conflicting S/R levels between price and
+                    target</span
+                  >
+                </div>
+                <div class="pb-divider"></div>
+                <div class="pb-section-label">Risk</div>
+                <div class="pb-risk-row">
+                  <div class="pb-risk-item">
+                    Stop
+                    <div class="pb-risk-val">Below/above last pivot</div>
+                  </div>
+                  <div class="pb-risk-item">
+                    Target
+                    <div class="pb-risk-val">
+                      Exact incomplete auction level
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pb-card pb-full">
+              <div class="pb-header">
+                <div class="pb-dot" style="background: #378add"></div>
+                <div class="pb-name">Breaking &amp; Protecting Balance</div>
+                <div
+                  class="pb-tag"
+                  style="background: var(--blue-bg); color: var(--blue)"
+                >
+                  Breakout
+                </div>
+              </div>
+              <div class="pb-body">
+                <div
+                  style="
+                    display: grid;
+                    grid-template-columns: 1fr 1fr;
+                    gap: 2rem;
+                  "
+                >
+                  <div>
+                    <div class="pb-section-label">When to use</div>
+                    <div class="pb-rule">
+                      <div class="pb-bullet"></div>
+                      <span
+                        >D-shape day transitions into trending P or b
+                        profile</span
+                      >
+                    </div>
+                    <div class="pb-rule">
+                      <div class="pb-bullet"></div>
+                      <span
+                        >Price exits value, builds a new node, defends it on
+                        pullback</span
+                      >
+                    </div>
+                    <div class="pb-divider"></div>
+                    <div class="pb-section-label">Entry checklist</div>
+                    <div class="pb-check">
+                      <div class="pb-check-icon"></div>
+                      <span>Price closed outside the current Value Area</span>
+                    </div>
+                    <div class="pb-check">
+                      <div class="pb-check-icon"></div>
+                      <span
+                        >New high-volume node building beyond the prior
+                        range</span
+                      >
+                    </div>
+                    <div class="pb-check">
+                      <div class="pb-check-icon"></div>
+                      <span>Pullback to new node defended (acting as S/R)</span>
+                    </div>
+                    <div class="pb-check">
+                      <div class="pb-check-icon"></div>
+                      <span
+                        >Entry on first successful retest pushing in breakout
+                        direction</span
+                      >
+                    </div>
+                  </div>
+                  <div>
+                    <div class="pb-section-label">Profile shape guide</div>
+                    <div class="pb-rule">
+                      <div class="pb-bullet"></div>
+                      <span
+                        ><strong style="font-weight: 500">D-shape:</strong>
+                        balanced — mean revert from VAH/VAL</span
+                      >
+                    </div>
+                    <div class="pb-rule">
+                      <div class="pb-bullet"></div>
+                      <span
+                        ><strong style="font-weight: 500">P-shape:</strong>
+                        bullish breakout, long lower tail, trend up</span
+                      >
+                    </div>
+                    <div class="pb-rule">
+                      <div class="pb-bullet"></div>
+                      <span
+                        ><strong style="font-weight: 500">b-shape:</strong>
+                        bearish breakout, long upper tail, trend down</span
+                      >
+                    </div>
+                    <div class="pb-divider"></div>
+                    <div class="pb-section-label">Risk</div>
+                    <div class="pb-risk-row">
+                      <div class="pb-risk-item">
+                        Stop
+                        <div class="pb-risk-val">Below/above new node</div>
+                      </div>
+                      <div class="pb-risk-item">
+                        Target
+                        <div class="pb-risk-val">Tail extension projection</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Universal rules — all setups</div>
+            <div
+              style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem"
+            >
+              <div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Only enter at
+                    <strong style="font-weight: 500">market extremes</strong> —
+                    never in the Do Not Care Zone</span
+                  >
+                </div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Pre-market Asian POC is your bias filter — above: bullish;
+                    below: bearish</span
+                  >
+                </div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Flip bias only when POC is lost — price closes and holds on
+                    the other side</span
+                  >
+                </div>
+              </div>
+              <div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Always confirm on a lower timeframe before entering — never
+                    chase</span
+                  >
+                </div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >One setup at a time — missed the entry? Wait for the next
+                    one</span
+                  >
+                </div>
+                <div class="pb-rule">
+                  <div class="pb-bullet"></div>
+                  <span
+                    >Log every trade — rule adherence matters more than any
+                    single outcome</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="pb-print-note">
+            Use Print / Save PDF to keep a hard copy at your desk.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+      <button class="lightbox-close" onclick="closeLightbox()">&times;</button>
+      <img id="lightbox-img" src="" alt="Chart screenshot" />
+    </div>
+
+    <script>
+      // ─────────────────────────────────────────
+      // CONFIGURATION — replace these two values
+      // ─────────────────────────────────────────
+      const SUPABASE_URL = "https://howlodvbviurpxnhlypt.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhvd2xvZHZidml1cnB4bmhseXB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwMzcxNjMsImV4cCI6MjA5MTYxMzE2M30.ua4RDlqD8IIvEG6lrp3ZkWNvtLvhYMY9_kZCEBRdK7A";
+      // ─────────────────────────────────────────
+
+      const { createClient } = supabase;
+      const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const SETUPS = {
+        "D-Shape / 80% VA Reversion": [
+          "Profile confirmed as balanced D-shape",
+          "VAH and VAL clearly marked",
+          "Long-wick rejection candle at VA extreme",
+          "8 and 24 EMAs flat or overlapping",
+          "80% rule: two 30-min candle closes back inside VA",
+          "Stop is 2–3 ticks outside the VA",
+          "Target is POC or opposing VA side",
+        ],
+        "Sweep / VWAP Trap Reclaim": [
+          "Major level identified on 30-min (HOD/LOD, VAH/VAL, POC, VWAP)",
+          "Candle wicked through level and closed back on original side",
+          "1-min or 5-min structure shift confirmed",
+          "Entry on re-cross or first retest of wick",
+          "Reclaim candle closed firmly on the right side",
+          "Stop is above/below the sweep candle wick",
+          "Target is POC or opposing VA extreme",
+        ],
+        "Rollover / EMA Waterfall": [
+          "8 and 24 EMAs stacked, sloping same direction on 1m/5m/15m",
+          "Weak high or low identified — breakout attempt failing",
+          "Lower high (top) or higher low (bottom) now forming",
+          "DBT Momo or OTS Pivot firing at the curve",
+          "Trade direction matches waterfall direction only",
+          "Target is VWAP or Point of Origin",
+        ],
+        "Incomplete Auction Magnet": [
+          "Poor high or poor low located from a prior session",
+          "Current price trending toward the incomplete auction level",
+          "Structural breakout in direction of the magnet confirmed",
+          "No major conflicting S/R levels between price and target",
+          "Stop is below/above most recent structural pivot",
+          "Target is the exact incomplete auction price level",
+        ],
+        "Breaking & Protecting Balance": [
+          "Price closed outside the current Value Area",
+          "New high-volume node building beyond the prior range",
+          "Pullback to new node defended (acting as S/R)",
+          "Entry on first successful retest pushing in breakout direction",
+          "Stop is below/above the new node",
+          "Target is tail extension projection",
+        ],
+      };
+
+      let trades = [];
+      let currentUser = null;
+      let selectedOutcome = "";
+      let checkmap = {};
+      let imgBefore = null;
+      let imgAfter = null;
+      let authMode = "signin";
+
+      // ── Auth ──
+
+      async function init() {
+        const {
+          data: { session },
+        } = await db.auth.getSession();
+        if (session) {
+          currentUser = session.user;
+          showApp();
+          loadTrades();
+        }
+        db.auth.onAuthStateChange((_event, session) => {
+          if (session && !currentUser) {
+            currentUser = session.user;
+            showApp();
+            loadTrades();
+          } else if (!session) {
+            currentUser = null;
+            showAuth();
+          }
+        });
+      }
+
+      function showApp() {
+        document.getElementById("auth-screen").style.display = "none";
+        document.getElementById("main-app").style.display = "block";
+        document.getElementById("user-email-display").textContent =
+          currentUser.email;
+        document.getElementById("f-date").value = new Date()
+          .toISOString()
+          .split("T")[0];
+      }
+
+      function showAuth() {
+        document.getElementById("auth-screen").style.display = "flex";
+        document.getElementById("main-app").style.display = "none";
+      }
+
+      function toggleAuthMode() {
+        authMode = authMode === "signin" ? "signup" : "signin";
+        const isSignIn = authMode === "signin";
+        document.getElementById("auth-btn").textContent = isSignIn
+          ? "Sign in"
+          : "Create account";
+        document.getElementById("auth-sub").textContent = isSignIn
+          ? "Sign in to access your trades"
+          : "Create an account to get started";
+        document.getElementById("auth-toggle-text").textContent = isSignIn
+          ? "Don't have an account?"
+          : "Already have an account?";
+        document.getElementById("auth-toggle-link").textContent = isSignIn
+          ? "Sign up"
+          : "Sign in";
+        clearAuthMessages();
+      }
+
+      function clearAuthMessages() {
+        document.getElementById("auth-error").style.display = "none";
+        document.getElementById("auth-success").style.display = "none";
+      }
+
+      function showAuthError(msg) {
+        const el = document.getElementById("auth-error");
+        el.textContent = msg;
+        el.style.display = "block";
+        document.getElementById("auth-success").style.display = "none";
+      }
+
+      function showAuthSuccess(msg) {
+        const el = document.getElementById("auth-success");
+        el.textContent = msg;
+        el.style.display = "block";
+        document.getElementById("auth-error").style.display = "none";
+      }
+
+      async function handleAuth() {
+        const email = document.getElementById("auth-email").value.trim();
+        const password = document.getElementById("auth-password").value;
+        const btn = document.getElementById("auth-btn");
+
+        if (!email || !password) {
+          showAuthError("Please enter your email and password.");
+          return;
+        }
+        if (password.length < 6) {
+          showAuthError("Password must be at least 6 characters.");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent =
+          authMode === "signin" ? "Signing in…" : "Creating account…";
+        clearAuthMessages();
+
+        if (authMode === "signin") {
+          const { error } = await db.auth.signInWithPassword({
+            email,
+            password,
+          });
+          if (error) {
+            showAuthError(error.message);
+            btn.disabled = false;
+            btn.textContent = "Sign in";
+          }
+        } else {
+          const { error } = await db.auth.signUp({ email, password });
+          if (error) {
+            showAuthError(error.message);
+            btn.disabled = false;
+            btn.textContent = "Create account";
+          } else {
+            showAuthSuccess(
+              "Account created — check your email to confirm, then sign in.",
+            );
+            btn.disabled = false;
+            btn.textContent = "Create account";
+          }
+        }
+      }
+
+      async function signOut() {
+        await db.auth.signOut();
+        trades = [];
+      }
+
+      // ── Data ──
+
+      async function loadTrades() {
+        const { data, error } = await db
+          .from("trades")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          console.error("Load error:", error);
+          return;
+        }
+        trades = data || [];
+      }
+
+      async function saveTrade() {
+        const setup = document.getElementById("f-setup").value;
+        if (!setup) {
+          alert("Please select a setup.");
+          return;
+        }
+        if (!selectedOutcome) {
+          alert("Please select an outcome.");
+          return;
+        }
+
+        const btn = document.getElementById("save-btn");
+        btn.disabled = true;
+        btn.textContent = "Saving…";
+
+        const pnlRaw = document.getElementById("f-pnl").value;
+        const setup_items = SETUPS[setup] || [];
+        const passed = setup_items.filter((item) => checkmap[item]).length;
+
+        const record = {
+          user_id: currentUser.id,
+          trade_date: document.getElementById("f-date").value || null,
+          instrument: document.getElementById("f-instrument").value || null,
+          session: document.getElementById("f-session").value,
+          setup,
+          direction: document.getElementById("f-direction").value,
+          entry: document.getElementById("f-entry").value || null,
+          stop: document.getElementById("f-stop").value || null,
+          target: document.getElementById("f-target").value || null,
+          outcome: selectedOutcome,
+          pnl: pnlRaw !== "" ? parseFloat(pnlRaw) : null,
+          notes: document.getElementById("f-notes").value || null,
+          img_before: imgBefore,
+          img_after: imgAfter,
+          checklist_passed: passed,
+          checklist_total: setup_items.length,
+        };
+
+        const { data, error } = await db
+          .from("trades")
+          .insert(record)
+          .select()
+          .single();
+
+        btn.disabled = false;
+        btn.textContent = "Save trade";
+
+        if (error) {
+          alert("Error saving trade: " + error.message);
+          return;
+        }
+
+        trades.unshift(data);
+
+        const msg = document.getElementById("save-msg");
+        msg.style.display = "inline";
+        setTimeout(() => (msg.style.display = "none"), 2500);
+
+        resetForm();
+      }
+
+      function resetForm() {
+        [
+          "f-setup",
+          "f-entry",
+          "f-stop",
+          "f-target",
+          "f-pnl",
+          "f-notes",
+        ].forEach((id) => (document.getElementById(id).value = ""));
+        document.getElementById("checklist-box").style.display = "none";
+        selectedOutcome = "";
+        checkmap = {};
+        imgBefore = null;
+        imgAfter = null;
+        ["ob-win", "ob-loss", "ob-be"].forEach(
+          (id) => (document.getElementById(id).className = "outcome-btn"),
+        );
+        clearImage("before");
+        clearImage("after");
+      }
+
+      async function clearAll() {
+        if (!trades.length) return;
+        if (
+          !confirm(
+            "Delete all " + trades.length + " trade(s)? This cannot be undone.",
+          )
+        )
+          return;
+        const { error } = await db
+          .from("trades")
+          .delete()
+          .eq("user_id", currentUser.id);
+        if (error) {
+          alert("Error: " + error.message);
+          return;
+        }
+        trades = [];
+        renderHistory();
+      }
+
+      // ── UI helpers ──
+
+      function switchTab(t) {
+        document.querySelectorAll(".nav-btn").forEach((el, i) => {
+          el.classList.toggle(
+            "active",
+            ["log", "history", "stats", "playbook"][i] === t,
+          );
+        });
+        document
+          .querySelectorAll(".section")
+          .forEach((el) => el.classList.remove("active"));
+        document.getElementById("section-" + t).classList.add("active");
+        if (t === "history") renderHistory();
+        if (t === "stats") renderStats();
+      }
+
+      function updateChecklist() {
+        const setup = document.getElementById("f-setup").value;
+        const box = document.getElementById("checklist-box");
+        checkmap = {};
+        if (!setup) {
+          box.style.display = "none";
+          return;
+        }
+        box.style.display = "block";
+        document.getElementById("cl-title").textContent = setup;
+        const items = SETUPS[setup] || [];
+        document.getElementById("cl-items").innerHTML = items
+          .map(
+            (item, i) =>
+              `<label class="check-item"><input type="checkbox" id="ck-${i}" onchange="checkmap[${JSON.stringify(item)}] = this.checked"> ${item}</label>`,
+          )
+          .join("");
+      }
+
+      function selectOutcome(o) {
+        selectedOutcome = o;
+        document.getElementById("ob-win").className =
+          "outcome-btn" + (o === "Win" ? " win" : "");
+        document.getElementById("ob-loss").className =
+          "outcome-btn" + (o === "Loss" ? " loss" : "");
+        document.getElementById("ob-be").className =
+          "outcome-btn" + (o === "Break Even" ? " be" : "");
+      }
+
+      function triggerUpload(id) {
+        document.getElementById(id).click();
+      }
+
+      function handleImage(event, slot) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const dataUrl = e.target.result;
+          if (slot === "before") imgBefore = dataUrl;
+          else imgAfter = dataUrl;
+          renderUploadZone(slot, dataUrl);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function renderUploadZone(slot, dataUrl) {
+        const zone = document.getElementById("zone-" + slot);
+        zone.className = "upload-zone has-image";
+        zone.innerHTML = `
+    <input type="file" id="file-${slot}" accept="image/*" onchange="handleImage(event,'${slot}')" onclick="event.stopPropagation()">
+    <img src="${dataUrl}" alt="${slot}" onclick="openLightbox('${dataUrl}');event.stopPropagation()">
+    <div class="img-overlay">
+      <button class="img-overlay-btn" onclick="clearImage('${slot}');event.stopPropagation()">Remove</button>
+      <button class="img-overlay-btn" onclick="openLightbox('${dataUrl}');event.stopPropagation()">View</button>
+    </div>`;
+      }
+
+      function clearImage(slot) {
+        if (slot === "before") imgBefore = null;
+        else imgAfter = null;
+        const label = slot === "before" ? "Before" : "After";
+        const zone = document.getElementById("zone-" + slot);
+        zone.className = "upload-zone";
+        zone.innerHTML = `
+    <input type="file" id="file-${slot}" accept="image/*" onchange="handleImage(event,'${slot}')" onclick="event.stopPropagation()">
+    <div class="upload-icon">+</div>
+    <div class="upload-tag">${label}</div>
+    <div class="upload-label">Click to upload</div>`;
+      }
+
+      function openLightbox(src) {
+        document.getElementById("lightbox-img").src = src;
+        document.getElementById("lightbox").classList.add("open");
+      }
+
+      function closeLightbox() {
+        document.getElementById("lightbox").classList.remove("open");
+        document.getElementById("lightbox-img").src = "";
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeLightbox();
+      });
+
+      function toggleRow(id) {
+        const detail = document.getElementById("detail-" + id);
+        const chev = document.getElementById("chev-" + id);
+        const isOpen = detail.classList.contains("open");
+        detail.classList.toggle("open", !isOpen);
+        chev.classList.toggle("open", !isOpen);
+      }
+
+      function renderHistory() {
+        const el = document.getElementById("history-content");
+        if (!trades.length) {
+          el.innerHTML = '<div class="empty">No trades logged yet.</div>';
+          return;
+        }
+
+        el.innerHTML = trades
+          .map((t) => {
+            const pc = t.pnl > 0 ? "pnl-pos" : t.pnl < 0 ? "pnl-neg" : "";
+            const ps =
+              t.pnl !== null && t.pnl !== undefined
+                ? (t.pnl > 0 ? "+" : "") + t.pnl
+                : "—";
+            const bc =
+              t.outcome === "Win"
+                ? "badge-win"
+                : t.outcome === "Loss"
+                  ? "badge-loss"
+                  : "badge-be";
+            const shortSetup = t.setup.split("/")[0].trim();
+            const dot =
+              t.img_before || t.img_after
+                ? `<span style="font-size:10px;color:var(--blue);margin-left:4px">&#9679;</span>`
+                : "";
+
+            const beforeThumb = t.img_before
+              ? `<div class="screenshot-thumb"><div class="screenshot-thumb-label">Before entry</div><img src="${t.img_before}" onclick="openLightbox('${t.img_before}')"></div>`
+              : `<div class="screenshot-thumb"><div class="screenshot-thumb-label">Before entry</div><div class="no-shot">No screenshot</div></div>`;
+
+            const afterThumb = t.img_after
+              ? `<div class="screenshot-thumb"><div class="screenshot-thumb-label">After exit</div><img src="${t.img_after}" onclick="openLightbox('${t.img_after}')"></div>`
+              : `<div class="screenshot-thumb"><div class="screenshot-thumb-label">After exit</div><div class="no-shot">No screenshot</div></div>`;
+
+            return `
+      <div class="trade-row">
+        <div class="trade-row-header" onclick="toggleRow(${t.id})">
+          <span class="trade-col">${t.trade_date || "—"}</span>
+          <span class="trade-col">${t.instrument || "—"}</span>
+          <span class="trade-col hide-sm">${t.session || "—"}</span>
+          <span class="trade-col" title="${t.setup}">${shortSetup}${dot}</span>
+          <span class="trade-col">${t.direction}</span>
+          <span class="trade-col"><span class="badge ${bc}">${t.outcome}</span></span>
+          <span class="trade-col ${pc}">${ps}</span>
+          <span class="trade-col" style="color:var(--muted)">${t.checklist_passed}/${t.checklist_total}</span>
+          <span class="chevron" id="chev-${t.id}">›</span>
+        </div>
+        <div class="trade-detail" id="detail-${t.id}">
+          <div class="trade-screenshots">${beforeThumb}${afterThumb}</div>
+          <div class="trade-detail-grid">
+            <div class="detail-item"><div class="detail-lbl">Setup</div><div class="detail-val" style="font-size:12px">${t.setup}</div></div>
+            <div class="detail-item"><div class="detail-lbl">Entry</div><div class="detail-val">${t.entry || "—"}</div></div>
+            <div class="detail-item"><div class="detail-lbl">Stop</div><div class="detail-val">${t.stop || "—"}</div></div>
+            <div class="detail-item"><div class="detail-lbl">Target</div><div class="detail-val">${t.target || "—"}</div></div>
+            <div class="detail-item"><div class="detail-lbl">Session</div><div class="detail-val">${t.session || "—"}</div></div>
+            <div class="detail-item"><div class="detail-lbl">Rule adherence</div><div class="detail-val">${t.checklist_total ? Math.round((t.checklist_passed / t.checklist_total) * 100) : 0}%</div></div>
+          </div>
+          ${t.notes ? `<div style="font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:.5px">Notes</div><div class="trade-notes-block">${t.notes}</div>` : ""}
+        </div>
+      </div>`;
+          })
+          .join("");
+      }
+
+      function renderStats() {
+        const el = document.getElementById("stats-content");
+        if (!trades.length) {
+          el.innerHTML = '<div class="empty">No trades logged yet.</div>';
+          return;
+        }
+
+        const wins = trades.filter((t) => t.outcome === "Win").length;
+        const losses = trades.filter((t) => t.outcome === "Loss").length;
+        const wr = Math.round((wins / trades.length) * 100);
+        const totalPnl = trades.reduce((s, t) => s + (t.pnl || 0), 0);
+        const pnlStr = (totalPnl >= 0 ? "+" : "") + totalPnl.toFixed(0);
+        const withShots = trades.filter(
+          (t) => t.img_before || t.img_after,
+        ).length;
+
+        const setupStats = Object.keys(SETUPS)
+          .map((s) => {
+            const sub = trades.filter((t) => t.setup === s);
+            if (!sub.length) return null;
+            const w = sub.filter((t) => t.outcome === "Win").length;
+            const swr = Math.round((w / sub.length) * 100);
+            const adh = Math.round(
+              (sub.reduce(
+                (a, t) =>
+                  a +
+                  (t.checklist_total
+                    ? t.checklist_passed / t.checklist_total
+                    : 0),
+                0,
+              ) /
+                sub.length) *
+                100,
+            );
+            return {
+              name: s.split("/")[0].trim(),
+              count: sub.length,
+              wr: swr,
+              adh,
+            };
+          })
+          .filter(Boolean);
+
+        el.innerHTML = `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-lbl">Trades</div><div class="stat-val">${trades.length}</div></div>
+      <div class="stat-card"><div class="stat-lbl">Win rate</div><div class="stat-val" style="color:${wr >= 50 ? "var(--green)" : "var(--red)"}">${wr}%</div></div>
+      <div class="stat-card"><div class="stat-lbl">Total P&amp;L</div><div class="stat-val" style="color:${totalPnl >= 0 ? "var(--green)" : "var(--red)"}">${pnlStr}</div></div>
+      <div class="stat-card"><div class="stat-lbl">With charts</div><div class="stat-val">${withShots}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Win rate by setup</div>
+      ${setupStats
+        .map(
+          (s) => `<div class="bar-wrap">
+        <div class="bar-meta"><span><span class="bar-name">${s.name}</span>&nbsp;&nbsp;<span style="font-size:11px">${s.count} trade${s.count !== 1 ? "s" : ""}</span></span><span>${s.wr}%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${s.wr}%;background:${s.wr >= 50 ? "#639922" : "#E24B4A"}"></div></div>
+      </div>`,
+        )
+        .join("")}
+    </div>
+    <div class="card">
+      <div class="card-title">Rule adherence by setup</div>
+      ${setupStats
+        .map(
+          (s) => `<div class="bar-wrap">
+        <div class="bar-meta"><span class="bar-name">${s.name}</span><span>${s.adh}%</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${s.adh}%;background:#378ADD"></div></div>
+      </div>`,
+        )
+        .join("")}
+    </div>`;
+      }
+
+      function exportCSV() {
+        if (!trades.length) {
+          alert("No trades to export yet.");
+          return;
+        }
+        const headers = [
+          "Date",
+          "Instrument",
+          "Session",
+          "Setup",
+          "Direction",
+          "Entry",
+          "Stop",
+          "Target",
+          "Outcome",
+          "PnL",
+          "Checklist Passed",
+          "Checklist Total",
+          "Rule Adherence %",
+          "Has Before Screenshot",
+          "Has After Screenshot",
+          "Notes",
+        ];
+        const esc = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+        const rows = trades.map((t) => {
+          const adh = t.checklist_total
+            ? Math.round((t.checklist_passed / t.checklist_total) * 100)
+            : 0;
+          return [
+            t.trade_date,
+            t.instrument,
+            t.session,
+            t.setup,
+            t.direction,
+            t.entry,
+            t.stop,
+            t.target,
+            t.outcome,
+            t.pnl ?? "",
+            t.checklist_passed,
+            t.checklist_total,
+            adh + "%",
+            t.img_before ? "Yes" : "No",
+            t.img_after ? "Yes" : "No",
+            t.notes || "",
+          ]
+            .map(esc)
+            .join(",");
+        });
+        const blob = new Blob([[headers.join(","), ...rows].join("\n")], {
+          type: "text/csv",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download =
+          "trade_journal_" + new Date().toISOString().split("T")[0] + ".csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      init();
+    </script>
+  </body>
+</html>
