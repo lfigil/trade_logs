@@ -2070,7 +2070,7 @@
         document.getElementById("cl-items").innerHTML = items
           .map(
             (item, i) =>
-              `<label class="check-item"><input type="checkbox" id="ck-${i}" onchange="checkmap[${JSON.stringify(item)}] = this.checked"> ${item}</label>`,
+              `<label class="check-item"><input type="checkbox" id="ck-${i}" onchange='checkmap[${JSON.stringify(item)}] = this.checked'> ${item}</label>`,
           )
           .join("");
       }
